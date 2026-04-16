@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Secure Quiz • Random 25 • 80 Minutes</title>
+<style>
+:root{--green:#40B070;--orange:#F09010;--bg1:#0b1220;--bg2:#050814;--card:rgba(255,255,255,.07);
+--border:rgba(255,255,255,.12);--text:#e5e7eb;--muted:#cbd5e1;--bad:rgba(239,68,68,.16);--badb:rgba(239,68,68,.45);--ok:rgba(34,197,94,.18);--okb:rgba(34,197,94,.45);}
+html,body{height:100%;margin:0;overflow:hidden;background:
+radial-gradient(1200px 600px at 20% 10%, rgba(64,176,112,.22), transparent 60%),
+radial-gradient(1000px 700px at 90% 30%, rgba(240,144,16,.18), transparent 55%),
+linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);
+font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+/* no copy/select */
+html,body,*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+input,textarea,select{-webkit-user-select:text!important;user-select:text!important;}
+.wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
+.app{width:min(1200px,100%);}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.badge{background:linear-gradient(90deg, rgba(64,176,112,.35), rgba(240,144,16,.30));border:1px solid var(--border);
+padding:6px 10px;border-radius:999px;font-weight:900;}
+.pills{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.25);
+border:1px solid rgba(255,255,255,.10);font-size:12px;color:var(--muted);}
+.stage{position:relative;height:min(900px,86vh);background:linear-gradient(180deg, rgba(17,24,39,.82), rgba(17,24,39,.55));
+border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.45);}
+canvas{position:absolute;inset:0;width:100%;height:100%;}
+.ui{position:absolute;inset:0;padding:16px;box-sizing:border-box;display:none;overflow:auto;}
+.ui.active{display:block;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-top:42px;}
+.h1{font-size:22px;font-weight:900;margin:0 0 6px 0;}
+.p{margin:0 0 10px 0;color:var(--muted);line-height:1.35;}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px;}
+input[type="password"]{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+background:rgba(0,0,0,.25);color:var(--text);outline:none;}
+button{cursor:pointer;border:0;border-radius:14px;padding:12px 14px;font-weight:900;}
+.btnPrimary{background:linear-gradient(90deg,var(--green),var(--orange));color:#0b1220;}
+.btnGhost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);}
+button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.7);}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.qTitle{font-weight:900;font-size:16px;margin:0 0 8px;white-space:pre-wrap;}
+.small{font-size:12px;color:var(--muted);white-space:pre-wrap;}
+.inlineTimer{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;
+background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--muted);}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+background:rgba(255,255,255,.05);margin:8px 0;}
+.opt.locked{opacity:.80;pointer-events:none;}
+.opt input{margin-top:3px;}
+.opt.wrong{background:var(--bad);border-color:var(--badb);}
+.opt.correct{background:var(--ok);border-color:var(--okb);}
+.qimg{max-width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.14);margin:10px 0;display:block;}
+.feedbackRow{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.badgeOk{padding:6px 10px;border-radius:999px;background:var(--ok);border:1px solid var(--okb);color:var(--text);font-weight:900;}
+.badgeBad{padding:6px 10px;border-radius:999px;background:var(--bad);border:1px solid var(--badb);color:var(--text);font-weight:900;}
+.badgeNeutral{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--muted);font-weight:800;}
+/* matching layouts */
+.matchRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin:10px 0;}
+.matchRight{font-weight:800;color:var(--text);white-space:pre-wrap;}
+select{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+background:rgba(0,0,0,.25);color:var(--text);outline:none;}
+@media (max-width:780px){ .matchRow{grid-template-columns:1fr;} }
+/* lockscreen */
+.lockscreen{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
+.lockscreen.active{display:flex;}
+.lockcard{max-width:780px;width:100%;background:rgba(17,24,39,.95);border:1px solid rgba(239,68,68,.35);border-radius:18px;padding:16px;}
+.warn{color:#fecaca;}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="app">
+  <div class="topbar">
+    <div class="badge" id="titleBadge">Secure Quiz • Random 25 • 80 Minutes</div>
+    <div class="pills">
+      <div class="pill" id="timerPill">Total time: --:--</div>
+      <div class="pill" id="metaPill">Not started</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+
+    <div class="ui active" id="uiCode">
+      <div class="card">
+        <p class="h1">Access Code</p>
+        <p class="p">Type the code and press <b>Enter</b>.</p>
+        <form id="codeForm" autocomplete="off">
+          <label>Code</label>
+          <input id="codeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access code" />
+          <div class="toolbar"><button class="btnPrimary" type="submit">Enter</button></div>
+        </form>
+        <div class="small" id="bankInfo">Bank: -- • Attempt: -- • Global time: 80:00</div>
+      </div>
+    </div>
+
+    <div class="ui" id="uiStart">
+      <div class="card">
+        <p class="h1">Instructions</p>
+        <p class="p">
+          • You have <b>80 minutes total</b> for the whole attempt (it continues during security lock).<br/>
+          • This attempt draws <b>25 questions</b> from the bank.<br/>
+          • The <b>Idioms</b> question is always included.<br/>
+          • Leaving the tab/window locks the quiz immediately. The current question counts as wrong. Re-enter the code to continue and the quiz advances automatically.
+        </p>
+        <div class="toolbar"><button class="btnPrimary" id="btnStart" type="button">Start</button></div>
+      </div>
+    </div>
+
+    <div class="ui" id="uiQuiz">
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;">
+          <div class="pill" id="qPill">Q</div>
+          <div class="pill" id="securityPill">Security: OK</div>
+        </div>
+        <div id="qbox" style="margin-top:10px;"></div>
+        <div class="toolbar">
+          <button class="btnPrimary" id="btnConfirm" type="button">Check answers</button>
+          <button class="btnGhost" id="btnNext" type="button">Next question</button>
+        </div>
+        <div class="small">After checking, your answer is locked.</div>
+      </div>
+    </div>
+
+    <div class="ui" id="uiResults">
+      <div class="card">
+        <p class="h1">Results</p>
+        <div class="small" id="finalMeta"></div>
+        <div class="toolbar"><button class="btnPrimary" id="btnRestart" type="button">Restart</button></div>
+      </div>
+    </div>
+
+    <div class="lockscreen" id="lockscreen">
+      <div class="lockcard">
+        <p class="h1 warn">Security Check</p>
+        <p class="p warn" id="lockReason">Re-enter the access code to continue.</p>
+        <label>Access code</label>
+        <input id="resumeCodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access code" />
+        <div class="toolbar">
+          <button class="btnPrimary" id="btnResume" type="button">Continue</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div></div>
+
+<script type="application/json" id="bankData">{"access_code": "1991", "sample_size": 25, "total_seconds": 4800, "bank": [{"type": "mcq", "stem": "Choose the best answer.\nThere ___ a book on the chair.", "options": ["is", "are", "do", "have"], "answer": 0, "id": "q1", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere ___ two pens in my bag.", "options": ["is", "are", "has", "am"], "answer": 1, "id": "q2", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere is ___ apple in my lunch box.", "options": ["a", "an", "some", "many"], "answer": 1, "id": "q3", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere is ___ notebook on the teacher’s desk.", "options": ["a", "an", "some", "many"], "answer": 0, "id": "q4", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere are ___ students in the classroom today.", "options": ["a", "an", "many", "is"], "answer": 2, "id": "q5", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere are ___ cookies on the plate.", "options": ["some", "an", "a", "one"], "answer": 0, "id": "q6", "required": false}, {"type": "mcq", "stem": "Choose the correct sentence.\nA. There is a dog in the yard.\nB. There are a dog in the yard.\nC. There is dog in the yard.\nD. There are dog in the yard.\n\n8. Instruction: Choose the correct sentence.", "options": ["There are three windows in the classroom.", "There is three windows in the classroom.", "There are three window in the classroom.", "There is three window in the classroom."], "answer": 0, "id": "q7", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nThere ___ some juice in the bottle.", "options": ["is", "are", "do", "have"], "answer": 0, "id": "q9", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nThere are ___ chairs in the room. I can count 20.", "options": ["many", "an", "a", "one"], "answer": 0, "id": "q10", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nThere is ___ orange and a banana in the bag.", "options": ["a", "an", "some", "many"], "answer": 1, "id": "q11", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nThere ___ not many people in the park today.", "options": ["are", "is", "do", "has"], "answer": 0, "id": "q12", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne baby, two ___.", "options": ["babys", "babies", "babyes", "babyes"], "answer": 1, "id": "q13", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne city, two ___.", "options": ["citys", "cities", "cityes", "city"], "answer": 1, "id": "q14", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne box, two ___.", "options": ["boxs", "boxes", "boxes", "box"], "answer": 1, "id": "q15", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne bus, two ___.", "options": ["buss", "buses", "busies", "bus"], "answer": 1, "id": "q16", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne class, two ___.", "options": ["classs", "classes", "classies", "class"], "answer": 1, "id": "q17", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nOne tomato, two ___.", "options": ["tomatos", "tomatoes", "tomatoes", "tomato"], "answer": 1, "id": "q18", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe teacher has three ___ for the lesson.", "options": ["box", "boxes", "boxs", "boxing"], "answer": 1, "id": "q19", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nI can see two ___ near the school.", "options": ["bus", "buses", "buss", "buses"], "answer": 1, "id": "q20", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nMy mom buys four ___ for the salad.", "options": ["tomato", "tomatoes", "tomatos", "tomatos"], "answer": 1, "id": "q21", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThere are many ___ in the neighborhood.", "options": ["family", "familys", "families", "familyes"], "answer": 2, "id": "q22", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe child has two ___ in the box.", "options": ["toy", "toys", "toies", "toyes"], "answer": 1, "id": "q23", "required": false}, {"type": "mcq", "stem": "Choose the correct sentence.\nA. The girl has two watches.\nB. The girl has two watch.\nC. The girl have two watches.\nD. The girl has two watchs.\n\n25. Instruction: Choose the correct sentence.", "options": ["We visit many cities in Colombia.", "We visit many citys in Colombia.", "We visit many city in Colombia.", "We visits many cities in Colombia."], "answer": 0, "id": "q24", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nEl gato está debajo de la cama.\nThe cat is ___ the bed.", "options": ["on", "under", "behind", "over"], "answer": 1, "id": "q26", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nLa lámpara está al lado del sofá.\nThe lamp is ___ the sofa.", "options": ["next to", "between", "behind", "over"], "answer": 0, "id": "q27", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nLa escuela está enfrente del parque.\nThe school is ___ the park.", "options": ["between", "in front of", "behind", "under"], "answer": 1, "id": "q28", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nLa pelota está entre las dos cajas.\nThe ball is ___ the two boxes.", "options": ["behind", "between", "under", "next to"], "answer": 1, "id": "q29", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nEl perro está detrás de la puerta.\nThe dog is ___ the door.", "options": ["behind", "on", "over", "in front of"], "answer": 0, "id": "q30", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe picture is ___ the wall.", "options": ["in", "on", "under", "between"], "answer": 1, "id": "q31", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe shoes are ___ the bed.", "options": ["under", "over", "behind", "next to"], "answer": 0, "id": "q32", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe books are ___ the bag.", "options": ["in", "on", "between", "over"], "answer": 0, "id": "q33", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe bird is flying ___ the house.", "options": ["over", "under", "between", "behind"], "answer": 0, "id": "q34", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe lamp is ___ the sofa.", "options": ["next to", "in", "under", "between"], "answer": 0, "id": "q35", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe teacher is standing ___ the class.", "options": ["in front of", "between", "under", "behind"], "answer": 0, "id": "q36", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThe cat is ___ the two chairs.", "options": ["on", "over", "between", "in"], "answer": 2, "id": "q37", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nEl cuaderno está sobre la mesa.\nThe notebook is ___ the table.", "options": ["under", "on", "behind", "between"], "answer": 1, "id": "q38", "required": false}, {"type": "mcq", "stem": "Read the sentence in Spanish and choose the best answer.\nLa tienda está al lado del banco.\nThe store is ___ the bank.", "options": ["over", "next to", "under", "in front of"], "answer": 1, "id": "q39", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nI like ___ to music at night.", "options": ["listen", "listening", "listens", "listened"], "answer": 1, "id": "q40", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nShe loves ___ comics.", "options": ["read", "reading", "reads", "reader"], "answer": 1, "id": "q41", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nHe doesn’t like ___ milk in the morning.", "options": ["drink", "drinking", "drinks", "drank"], "answer": 1, "id": "q42", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nThey hate ___ homework at night.", "options": ["do", "doing", "does", "did"], "answer": 1, "id": "q43", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nMy sister likes ___ tennis after school.", "options": ["play", "playing", "plays", "played"], "answer": 1, "id": "q44", "required": false}, {"type": "mcq", "stem": "Choose the best answer.\nWe love ___ movies on weekends.", "options": ["watch", "watching", "watches", "watched"], "answer": 1, "id": "q45", "required": false}, {"type": "mcq", "stem": "Choose the correct sentence.\nA. I like dancing.\nB. I like dance.\nC. I likes dancing.\nD. I liking dance.\n\n47. Instruction: Choose the correct sentence.", "options": ["She doesn’t like cooking.", "She don’t like cooking.", "She doesn’t likes cooking.", "She not like cooking."], "answer": 0, "id": "q46", "required": false}, {"type": "mcq", "stem": "Choose the correct sentence.\nA. He loves singing in the car.\nB. He love singing in the car.\nC. He loves sing in the car.\nD. He loving singing in the car.\n\n49. Instruction: Complete the sentence with the correct option.\nMaria hates ___ up early.", "options": ["get", "getting", "gets", "got"], "answer": 0, "id": "q48", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nTom likes ___ with his dog in the park.", "options": ["walk", "walking", "walks", "walked"], "answer": 1, "id": "q50", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nMy friends don’t like ___ in cold water.", "options": ["swim", "swimming", "swims", "swam"], "answer": 1, "id": "q51", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nAna loves ___ photos in the garden.", "options": ["take", "taking", "takes", "took"], "answer": 1, "id": "q52", "required": false}, {"type": "mcq", "stem": "Complete the sentence with the correct option.\nMy father hates ___ the dishes after dinner.", "options": ["wash", "washing", "washes", "washed"], "answer": 1, "id": "q53", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Is there a library near here?\nB: Yes, there ___.", "options": ["is", "are", "do", "have"], "answer": 0, "id": "q54", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Are there any apples at home?\nB: Yes, there ___.", "options": ["is", "are", "am", "has"], "answer": 1, "id": "q55", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Where is the cat?\nB: It is ___ the bed.", "options": ["under", "over", "between", "behind"], "answer": 0, "id": "q56", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Where is the bank?\nB: It is ___ the supermarket.", "options": ["next to", "over", "under", "in"], "answer": 0, "id": "q57", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Do you like music?\nB: Yes, I love ___ to music.", "options": ["listen", "listening", "listens", "listened"], "answer": 1, "id": "q58", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Does Sara like reading?\nB: Yes, she likes ___ short books.", "options": ["read", "reading", "reads", "reader"], "answer": 1, "id": "q59", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Does Tom like milk?\nB: No, he doesn’t like ___ milk.", "options": ["drink", "drinking", "drinks", "drank"], "answer": 1, "id": "q60", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: What is on the table?\nB: There is ___ orange and a sandwich.", "options": ["a", "an", "some", "many"], "answer": 1, "id": "q61", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: What is in your bag?\nB: There are ___ books and a ruler.", "options": ["some", "an", "a", "much"], "answer": 0, "id": "q62", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Are there many students in class today?\nB: Yes, there ___.", "options": ["is", "are", "do", "has"], "answer": 1, "id": "q63", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Where are my shoes?\nB: They are ___ the bed.", "options": ["under", "on", "over", "between"], "answer": 0, "id": "q64", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Where is the school?\nB: It is ___ the park.", "options": ["in front of", "over", "behind of", "under"], "answer": 0, "id": "q65", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: What do you do after school?\nB: I like ___ soccer with my friends.", "options": ["play", "playing", "plays", "played"], "answer": 1, "id": "q66", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: Does your sister like cooking?\nB: No, she hates ___.", "options": ["cook", "cooking", "cooks", "cooked"], "answer": 1, "id": "q67", "required": false}, {"type": "mcq", "stem": "Complete the conversation with the best answer.\nA: What can you see in the room?\nB: There are ___ chairs and one desk.", "options": ["many", "an", "a", "much"], "answer": 0, "id": "q68", "required": false}, {"type": "match_dropdown", "stem": "Instruction: Match the singular noun (right) with the plural noun (dropdown).", "right_items": ["1. baby", "2. bus", "3. class", "4. box", "5. city", "6. tomato"], "options": ["A. boxes", "B. buses", "C. babies", "D. cities", "E. classes", "F. tomatoes"], "answers": [2, 1, 4, 0, 3, 5], "layout": "dropdown_left_right_fixed", "id": "match69", "required": false}, {"type": "match_dropdown", "stem": "Instruction: Match each sentence beginning (right) with the correct ending (dropdown).", "right_items": ["1. There is", "2. There are", "3. I like", "4. She loves", "5. He doesn’t like", "6. The cat is"], "options": ["A. under the chair.", "B. reading short books.", "C. two bags on the bed.", "D. a pen on the desk.", "E. dancing with her friends.", "F. drinking cold milk."], "answers": [3, 2, 1, 4, 5, 0], "layout": "dropdown_left_right_fixed", "id": "match70", "required": false}, {"type": "idioms_dropdown", "stem": "Instruction: Match each idiom (right) with its meaning (dropdown).", "right_items": ["1. Don’t rush me", "2. Quit your whining", "3. Make it two", "4. Thanks for having me", "5. Better safe than sorry", "6. It’s on the house", "7. Where there’s a will there’s a way", "8. Face the music", "9. Don’t go too far", "10. Don’t give me that look", "11. Not on your life", "12. You can put lipstick on a pig, but it’s still a pig", "13. Make yourself at home", "14. You are in hot water", "15. I am on cloud nine", "16. Miss the boat"], "options": ["A. Be comfortable here", "B. I want two", "C. Don’t make me go fast", "D. Accept the bad result", "E. Thank you for inviting me", "F. You are in trouble", "G. You do not pay", "H. A bad thing stays bad, even if it looks nice", "I. Stop complaining", "J. Stop before it becomes too much", "K. You can do it if you really want", "L. Don’t look at me like that", "M. No, never", "N. Be careful first", "O. I am very happy", "P. Be too late and lose the chance"], "answers": [2, 8, 1, 4, 13, 6, 10, 3, 9, 11, 12, 7, 0, 5, 14, 15], "layout": "dropdown_left_idiom_right", "id": "idioms71", "required": true}]}</script>
+
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('bankData').textContent);
+const $ = (id)=>document.getElementById(id);
+
+const uiCode=$("uiCode"), uiStart=$("uiStart"), uiQuiz=$("uiQuiz"), uiResults=$("uiResults");
+const codeForm=$("codeForm"), codeInput=$("codeInput");
+const btnStart=$("btnStart"), btnConfirm=$("btnConfirm"), btnNext=$("btnNext");
+const qbox=$("qbox"), qPill=$("qPill"), securityPill=$("securityPill");
+const timerPill=$("timerPill"), metaPill=$("metaPill"), finalMeta=$("finalMeta"), btnRestart=$("btnRestart");
+const lockscreen=$("lockscreen"), lockReason=$("lockReason"), resumeCodeInput=$("resumeCodeInput"), btnResume=$("btnResume");
+const bankInfo=$("bankInfo"), titleBadge=$("titleBadge");
+
+// Canvas deco
+const cv=$("cv"), ctx=cv.getContext("2d");
+function fit(){
+  const r=cv.getBoundingClientRect();
+  const dpr=Math.max(1, window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+window.addEventListener("resize", fit);
+function draw(){
+  const w=cv.clientWidth, h=cv.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.globalAlpha=.14; ctx.strokeStyle="rgba(255,255,255,.14)";
+  const step=Math.max(22, Math.floor(Math.min(w,h)/18));
+  for(let x=0;x<w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.globalAlpha=1;
+  const grad=ctx.createLinearGradient(0,0,w,0);
+  grad.addColorStop(0,"rgba(64,176,112,.22)");
+  grad.addColorStop(1,"rgba(240,144,16,.18)");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,w,Math.max(54,h*0.08));
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.font="800 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+  ctx.fillText("Secure Canvas Assessment", 16, 30);
+  ctx.fillStyle="rgba(255,255,255,.55)";
+  ctx.font="700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+  ctx.fillText("Global timer continues during security lock", 16, 48);
+}
+fit();
+
+// Helpers
+function show(el){ [uiCode,uiStart,uiQuiz,uiResults].forEach(x=>x.classList.remove("active")); el.classList.add("active"); }
+function pad2(n){ return n<10?("0"+n):(""+n); }
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return pad2(m)+":"+pad2(s); }
+function setTimer(sec){ timerPill.textContent = "Total time: "+fmt(sec); const t=document.getElementById("totalTimerInline"); if(t) t.textContent="Total time: "+fmt(sec); }
+function setMeta(t){ metaPill.textContent=t; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return (s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+
+// State
+const S={phase:"code", sel:[], idx:0, ans:{}, lock:{}, shuf:{},
+         t:{id:null,left:DATA.total_seconds||4800},
+         sec:{started:false,locked:false,inc:[],ignoreUntil:0},
+         score:{correct:0,wrong:0},
+         restartPending:false};
+
+function clearT(){ if(S.t.id){ clearInterval(S.t.id); S.t.id=null; } }
+function startGlobalT(){
+  clearT();
+  setTimer(S.t.left);
+  S.t.id=setInterval(()=>{
+    if(S.phase!=="quiz") return;
+    S.t.left = Math.max(0, S.t.left-1);
+    setTimer(S.t.left);
+    if(S.t.left===0) finish(true);
+  },1000);
+}
+
+function pick(){
+  const total=DATA.bank.length;
+  const needed=Math.min(DATA.sample_size||25,total);
+
+  const reqIdx=[];
+  const pool=[];
+  for(let i=0;i<total;i++){
+    if(DATA.bank[i].required) reqIdx.push(i); else pool.push(i);
+  }
+  const pickN = Math.max(0, needed - reqIdx.length);
+  S.sel = reqIdx.concat(shuffle(pool).slice(0, pickN));
+  S.sel = shuffle(S.sel); // random position but required included
+
+  S.idx=0; S.ans={}; S.lock={}; S.shuf={}; S.score={correct:0,wrong:0};
+
+  for(const gi of S.sel){
+    const qq=DATA.bank[gi];
+    if(qq.type!=="mcq") continue;
+    const perm=shuffle(qq.options.map((_,i)=>i));
+    const newOpts=perm.map(i=>qq.options[i]);
+    const newCorrect=perm.indexOf(Number(qq.answer));
+    S.shuf[String(gi)]={options:newOpts, answer:newCorrect};
+  }
+}
+
+function qNow(){
+  const gi=S.sel[S.idx];
+  const qq=DATA.bank[gi];
+  if(qq.type==="mcq"){
+    const sh=S.shuf[String(gi)];
+    return Object.assign({}, qq, {options: sh.options, answer: sh.answer});
+  }
+  return qq;
+}
+
+function render(){
+  const qq=qNow();
+  const key="q"+S.idx;
+  const locked=!!S.lock[key];
+
+  btnConfirm.disabled = locked;
+  qPill.textContent = "Q "+(S.idx+1)+" / "+S.sel.length;
+  qbox.innerHTML="";
+  qbox.insertAdjacentHTML("beforeend", '<p class="qTitle">'+esc(qq.stem)+'</p>');
+  qbox.insertAdjacentHTML("beforeend", '<div class="inlineTimer" id="totalTimerInline">Total time: --:--</div>');
+  setTimer(S.t.left);
+
+  if(qq.image){
+    qbox.insertAdjacentHTML("beforeend", '<img class="qimg" src="'+qq.image+'" alt="Question image" />');
+  }
+
+  if(qq.type==="mcq"){
+    const saved=S.ans[key];
+    const chosen=(saved!==undefined && saved!=="__FORCED_WRONG__") ? Number(saved) : null;
+    const group="g_"+key;
+    qq.options.forEach((opt,i)=>{
+      const row=document.createElement("label");
+      let extra="";
+      if(locked && chosen===i){
+        if(chosen===Number(qq.answer)) extra+=" correct";
+        else extra+=" wrong";
+      }
+      row.className="opt"+(locked?" locked":"")+extra;
+      const r=document.createElement("input");
+      r.type="radio"; r.name=group; r.value=String(i); r.disabled=locked;
+      if(chosen!==null && chosen===i) r.checked=true;
+      const span=document.createElement("div");
+      span.innerHTML="<b>"+String.fromCharCode(65+i)+"</b>. "+esc(opt);
+      row.appendChild(r); row.appendChild(span);
+      row.addEventListener("click", ()=>{
+        if(S.lock[key]) return;
+        r.checked=true; S.ans[key]=String(i);
+      });
+      qbox.appendChild(row);
+    });
+  } else if(qq.type==="match_dropdown" || qq.type==="idioms_dropdown"){
+    const saved = S.ans[key] || Array(qq.right_items.length).fill(-1);
+    qq.right_items.forEach((right, i)=>{
+      const row=document.createElement("div");
+      row.className="matchRow";
+      // left dropdown
+      const sel=document.createElement("select");
+      sel.disabled=locked;
+      const opt0=document.createElement("option");
+      opt0.value="-1"; opt0.textContent="— choose —";
+      sel.appendChild(opt0);
+      qq.options.forEach((o, oi)=>{
+        const op=document.createElement("option");
+        op.value=String(oi);
+        op.textContent=o;
+        sel.appendChild(op);
+      });
+      sel.value = String(saved[i] ?? -1);
+      sel.addEventListener("change", ()=>{
+        if(S.lock[key]) return;
+        const arr = S.ans[key] ? S.ans[key].slice() : Array(qq.right_items.length).fill(-1);
+        arr[i]=Number(sel.value);
+        S.ans[key]=arr;
+      });
+      // right text (idiom / item)
+      const rightDiv=document.createElement("div");
+      rightDiv.className="matchRight";
+      rightDiv.textContent=right;
+      row.appendChild(sel);
+      row.appendChild(rightDiv);
+      qbox.appendChild(row);
+    });
+  }
+
+  qbox.insertAdjacentHTML("beforeend",
+    '<div class="feedbackRow">'+
+      '<span class="badgeNeutral" id="badgeResult">Result: —</span>'+
+      '<span class="badgeNeutral" id="badgeCount">Correct: '+S.score.correct+' • Incorrect: '+S.score.wrong+'</span>'+
+    '</div>');
+}
+
+function updateBadges(ok){
+  const badge=document.getElementById("badgeResult");
+  const count=document.getElementById("badgeCount");
+  if(badge){
+    badge.className = ok ? "badgeOk" : "badgeBad";
+    badge.textContent = ok ? "Correct" : "Incorrect";
+  }
+  if(count){ count.textContent = "Correct: "+S.score.correct+" • Incorrect: "+S.score.wrong; }
+}
+
+function confirm(){
+  const qq=qNow();
+  const key="q"+S.idx;
+  if(S.lock[key]) return;
+
+  let ok=false;
+  if(qq.type==="mcq"){
+    if(S.ans[key]===undefined){ alert("Choose an answer first."); return; }
+    ok=(Number(S.ans[key])===Number(qq.answer));
+  } else {
+    const arr=S.ans[key];
+    if(!arr || arr.some(v=>Number(v)<0)){ alert("Complete all matches first."); return; }
+    ok = arr.every((v,i)=>Number(v)===Number(qq.answers[i]));
+  }
+
+  S.lock[key]=true;
+  if(ok) S.score.correct++; else S.score.wrong++;
+  render(); updateBadges(ok); setMeta("Saved Q"+(S.idx+1));
+  btnConfirm.disabled=true;
+}
+
+function forceWrong(){
+  const key="q"+S.idx;
+  if(S.lock[key]) return;
+  S.lock[key]=true;
+  S.ans[key]="__FORCED_WRONG__";
+  S.score.wrong++;
+}
+
+function nextQ(){
+  if(S.idx < S.sel.length-1){
+    S.idx++;
+    render();
+    setMeta("In progress");
+  } else finish(false);
+}
+
+function grade(){
+  let correct=0, total=S.sel.length;
+  for(let i=0;i<total;i++){
+    const gi=S.sel[i], qq=DATA.bank[gi], a=S.ans["q"+i];
+    if(a===undefined || a==="__FORCED_WRONG__") continue;
+    if(qq.type==="mcq"){
+      const sh=S.shuf[String(gi)];
+      if(Number(a)===Number(sh.answer)) correct++;
+    } else {
+      if(Array.isArray(a) && a.length===qq.answers.length && a.every((v,idx)=>Number(v)===Number(qq.answers[idx]))) correct++;
+    }
+  }
+  const pct = total ? (correct/total) : 0;
+  const g = 1 + 4*pct;
+  return {correct,total,pct,grade:Math.round(g*10)/10};
+}
+
+function finish(timeUp){
+  clearT();
+  const r=grade();
+  finalMeta.textContent="Final grade: "+r.grade.toFixed(1)+" / 5.0 • Correct: "+r.correct+" / "+r.total+" • Accuracy: "+Math.round(r.pct*100)+"%"+(timeUp?" • Time up":"");
+  S.phase="results";
+  show(uiResults);
+  setMeta("Done");
+}
+
+// Security
+function shouldTrip(){ return S.sec.started && S.phase==="quiz" && !S.sec.locked && Date.now()>=S.sec.ignoreUntil; }
+function lock(reason){
+  if(!shouldTrip()) return;
+  S.sec.locked=true;
+  securityPill.textContent="Security: INCIDENT";
+  forceWrong();
+  lockReason.textContent = reason + " (Question counted as wrong.)";
+  resumeCodeInput.value="";
+  lockscreen.classList.add("active");
+}
+function unlockResume(){
+  const code=resumeCodeInput.value.trim();
+  if(code!==DATA.access_code){ alert("Incorrect code."); resumeCodeInput.value=""; return; }
+  resumeCodeInput.value="";
+  lockscreen.classList.remove("active");
+  if(S.restartPending){
+    S.restartPending=false;
+    resetAll();
+    return;
+  }
+  S.sec.locked=false;
+  S.sec.ignoreUntil=Date.now()+1200;
+  nextQ();
+}
+document.addEventListener("visibilitychange", ()=>{ if(!shouldTrip()) return; if(document.hidden) lock("Tab/window was sent to background."); });
+window.addEventListener("blur", ()=>{ if(!shouldTrip()) return; lock("Window lost focus."); });
+window.addEventListener("pagehide", ()=>{ if(!shouldTrip()) return; lock("Page was hidden (pagehide)."); });
+window.addEventListener("focusout", ()=>{ if(!shouldTrip()) return; if(!document.hasFocus()) lock("Focus moved away from the page."); });
+setInterval(()=>{ if(!shouldTrip()) return; if(document.hidden || !document.hasFocus()) lock("Focus/visibility check failed."); }, 250);
+
+// shortcuts and no copy
+document.addEventListener("keydown", (e)=>{
+  if(S.phase!=="quiz") return;
+  const k=(e.key||"").toLowerCase();
+  const ctrl=e.ctrlKey || e.metaKey;
+  const blocked =
+    (ctrl && ["c","v","x","p","s","u","r","w","t","n","a"].includes(k)) ||
+    (e.key==="F12") ||
+    (ctrl && e.shiftKey && ["i","j","c"].includes(k)) ||
+    (e.key==="PrintScreen") ||
+    (ctrl && e.shiftKey && k==="s") ||
+    (e.metaKey && e.shiftKey && ["3","4","5"].includes(k));
+  if(blocked){ e.preventDefault(); lock("Blocked shortcut / capture attempt detected."); }
+});
+["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>{
+  document.addEventListener(ev, (e)=>{ if(S.phase==="quiz" || S.phase==="results") e.preventDefault(); });
+});
+
+// Flow
+function unlockStart(){
+  const code=codeInput.value.trim();
+  if(code!==DATA.access_code){ alert("Incorrect code."); codeInput.value=""; codeInput.focus(); return; }
+  codeInput.value="";
+  show(uiStart);
+  setMeta("Ready");
+}
+function startExam(){
+  S.sec.started=true;
+  pick();
+  S.phase="quiz";
+  show(uiQuiz);
+  setMeta("Random "+S.sel.length+" / "+DATA.bank.length);
+  render();
+  startGlobalT();
+}
+function resetAll(){
+  clearT();
+  S.phase="start";
+  S.sec.started=false; S.sec.locked=false; S.sec.ignoreUntil=0;
+  S.t.left=DATA.total_seconds||4800;
+  securityPill.textContent="Security: OK";
+  setMeta("Ready");
+  pick(); // regenerate new selection for new attempt
+  render();
+  show(uiStart);
+}
+
+codeForm.addEventListener("submit",(e)=>{ e.preventDefault(); unlockStart(); });
+btnStart.addEventListener("click",(e)=>{ e.preventDefault(); startExam(); });
+btnConfirm.addEventListener("click",(e)=>{ e.preventDefault(); confirm(); });
+btnNext.addEventListener("click",(e)=>{ e.preventDefault(); nextQ(); });
+btnResume.addEventListener("click",(e)=>{ e.preventDefault(); unlockResume(); });
+resumeCodeInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.keyCode===13){ e.preventDefault(); unlockResume(); }});
+
+btnRestart.addEventListener("click",(e)=>{
+  e.preventDefault();
+  S.restartPending=true;
+  lockReason.textContent="Enter the access code to restart the quiz.";
+  resumeCodeInput.value="";
+  lockscreen.classList.add("active");
+  setTimeout(()=>{ try{ resumeCodeInput.focus(); }catch(_){} },120);
+});
+
+// Init labels
+(function(){
+  const bankN = DATA.bank.length;
+  const attempt = Math.min(DATA.sample_size||25, bankN);
+  bankInfo.textContent = "Bank: "+bankN+" • Attempt: "+attempt+" • Global time: 80:00";
+  titleBadge.textContent = "Secure Quiz • Random "+attempt+" • 80 Minutes";
+  setTimer(S.t.left);
+  setTimeout(()=>{ try{ codeInput.focus(); }catch(e){} },120);
+})();
+</script>
+</body>
+</html>
